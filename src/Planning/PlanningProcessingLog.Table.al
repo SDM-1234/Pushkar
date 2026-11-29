@@ -172,7 +172,7 @@ table 50103 "Planning Processing Log"
 
     end;
 
-    procedure InitializePlanningProcessingLog(LocationCode: Code[20]; ItemNo: Code[20]; ItemDescription: Text[100]; OutstandingSOQty: Decimal; OutstandingAssConsQty: Decimal; ShipmentDate: Date; ConsumptionDate: Date;
+    procedure InitializePlanningProcessingLog(LocationCode: Code[20]; ItemNo: Code[20]; ItemDescription: Text[100]; OutstandingSOQty: Decimal; Level: Integer; ShipmentDate: Date; ConsumptionDate: Date;
         InventoryConsidered: Decimal; OutstandingAssemblyOrderQty: Decimal; OutstandingPurchaseOrderQty: Decimal; AssemblyOrderNoConsidered: Code[20]; AssemblyOrderDate: Date; PurchaseOrderNoConsidered: Code[20];
             PurchaseOrderDate: Date; QtyToProduce: Decimal; NewAssemblyOrderNoCreated: Code[20]; MinimumInventory: Decimal; QtyToPurchase: Decimal; SafetyStockQty: Decimal)
     begin
@@ -181,8 +181,10 @@ table 50103 "Planning Processing Log"
         Rec."Location Code" := LocationCode;
         Rec."Item No." := ItemNo;
         Rec."Item Description" := ItemDescription;
-        Rec."Outstanding SO Qty" := OutstandingSOQty;
-        Rec."Outstanding Ass. Cons. Qty" := OutstandingAssConsQty;
+        if level = 0 then
+            Rec."Outstanding SO Qty" := OutstandingSOQty
+        else
+            Rec."Outstanding Ass. Cons. Qty" := OutstandingSOQty;
         Rec."Shipment Date" := ShipmentDate;
         Rec."Consumption Date" := ConsumptionDate;
         Rec."Inventory Considered" := InventoryConsidered;

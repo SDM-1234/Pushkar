@@ -43,19 +43,6 @@ report 50111 "Sales Order Planning"
             var
                 AsmLine: Record "Assembly Line";
             begin
-                // Process the temporary table to create planned orders
-                SOPlanningProcessing.SetCurrentKey("Assembly Order Level");
-                SOPlanningProcessing.SetFilter("Demand Quantity", '>0');
-                if SOPlanningProcessing.FindSet() then
-                    repeat
-                        case SOPlanningProcessing."Replenishment System" of
-                            SOPlanningProcessing."Replenishment System"::Purchase:
-                                CreateReqLine(0, SOPlanningProcessing."Item No", SOPlanningProcessing."Location Code", SOPlanningProcessing."Unit of Measure Code", SOPlanningProcessing."Demand Quantity", AsmLine);
-                            SOPlanningProcessing."Replenishment System"::Assembly:
-                                CreateAssOrder(SOPlanningProcessing."Item No", SOPlanningProcessing."Location Code", SOPlanningProcessing."Unit of Measure Code", SOPlanningProcessing."Demand Quantity", SOPlanningProcessing."Process Log Entry No");
-                        end;
-                    until SOPlanningProcessing.Next() = 0;
-
                 RecreateSalesOrderPlanningLines();
             end;
         }
@@ -77,13 +64,13 @@ report 50111 "Sales Order Planning"
                         ToolTip = 'Select the date for which you want to view the sales order planning.';
                         ApplicationArea = All;
                     }
-                    // field(ItemNoFilter_; ItemNoFilter)
-                    // {
-                    //     Caption = 'Item No. Filter';
-                    //     ToolTip = 'Select the item for which you want to view the sales order planning.';
-                    //     ApplicationArea = All;
-                    //     TableRelation = Item;
-                    // }
+                    field(ItemNoFilter_; ItemNoFilter)
+                    {
+                        Caption = 'Item No. Filter';
+                        ToolTip = 'Select the item for which you want to view the sales order planning.';
+                        ApplicationArea = All;
+                        TableRelation = Item;
+                    }
                     field(LocationFilter_; LocationFilter)
                     {
                         Caption = 'Location Filter';
@@ -97,7 +84,6 @@ report 50111 "Sales Order Planning"
     }
 
     var
-        SOPlanningProcessing: Record "SO Planning Processing";
         ItemBySalesOutsQty: Query "Item By Sales Outs Qty";
         AsofDate: Date;
         ItemNoFilter, LocationFilter : Code[20];
@@ -123,49 +109,32 @@ report 50111 "Sales Order Planning"
     var
         item: Record Item;
         PlanningProcessingLog: Record "Planning Processing Log";
-        AssemblyLine: Record "Assembly Line";
         DemandQty: Decimal;
     begin
-        if SOPlanningProcessing.Get(ItemNo, locationCode, uom) then begin
-            SOPlanningProcessing."Demand Quantity" := SOPlanningProcessing."Demand Quantity" + Qty;
-            SOPlanningProcessing.modify();
-        end else begin
-            item.SetAutoCalcFields("Assembly BOM", Inventory, "Reserved Qty. on Inventory", "Qty. on Assembly Order", "Qty. on Purch. Order"
-                    , "Res. Qty. on Assembly Order", "Reserved Qty. on Purch. Orders");
-            Item.SetRange("No.", ItemNo);
-            if locationCode <> '' then
-                Item.SetRange("Location Filter", locationCode);
-            Item.FindFirst();
+        item.SetAutoCalcFields("Assembly BOM", Inventory, "Reserved Qty. on Inventory", "Qty. on Assembly Order", "Qty. on Purch. Order"
+                                , "Res. Qty. on Assembly Order", "Reserved Qty. on Purch. Orders", "Qty. on Asm. Component", "Res. Qty. on  Asm. Comp.");
+        Item.SetRange("No.", ItemNo);
+        if locationCode <> '' then
+            Item.SetRange("Location Filter", locationCode);
+        Item.FindFirst();
 
-            if (Level > 0) then begin
-                AssemblyLine.SetRange(Type, AssemblyLine.Type::Item);
-                AssemblyLine.SetRange("No.", ItemNo);
-                AssemblyLine.CalcSums("Remaining Quantity (Base)");
-                Qty := AssemblyLine."Remaining Quantity (Base)";
-            end;
-            if item."Assembly BOM" then
-                DemandQty := Qty - Item.Inventory + item."Reserved Qty. on Inventory" + item."Safety Stock Quantity"
-                    - (item."Qty. on Assembly Order" - item."Res. Qty. on Assembly Order")
+        if item."Assembly BOM" then begin
+            if Level > 0 then
+                Qty := Item."Qty. on Asm. Component" - item."Qty. on Assembly Order"
             else
-                DemandQty := Qty - Item.Inventory + item."Reserved Qty. on Inventory" + item."Safety Stock Quantity"
-                    - (item."Qty. on Purch. Order" - item."Reserved Qty. on Purch. Orders");
+                Qty := Qty - item."Qty. on Assembly Order";
+            DemandQty := Qty - Item.Inventory + item."Reserved Qty. on Inventory" + item."Safety Stock Quantity";
+            PlanningProcessingLog.InitializePlanningProcessingLog(locationCode, ItemNo, item.Description, Qty, Level, 0D, WorkDate(), Item.Inventory, item."Qty. on Assembly Order",
+                        item."Qty. on Purch. Order", '', WorkDate(), '', WorkDate(), DemandQty, '', Item.Inventory, 0, item."Safety Stock Quantity");
+            CreateAssOrder(ItemNo, locationCode, uom, DemandQty, PlanningProcessingLog."Entry No.");
+        end else begin
+            DemandQty := Qty - Item.Inventory + item."Reserved Qty. on Inventory" + item."Safety Stock Quantity"
+                - (item."Qty. on Purch. Order" - item."Reserved Qty. on Purch. Orders");
 
-            PlanningProcessingLog.InitializePlanningProcessingLog(locationCode, ItemNo, item.Description, Qty, Qty, 0D, WorkDate(), Item.Inventory, item."Qty. on Assembly Order",
+            PlanningProcessingLog.InitializePlanningProcessingLog(locationCode, ItemNo, item.Description, Qty, Level, 0D, WorkDate(), Item.Inventory, item."Qty. on Assembly Order",
                     item."Qty. on Purch. Order", '', WorkDate(), '', WorkDate(), DemandQty, '', Item.Inventory, 0, item."Safety Stock Quantity");
-            if demandQty <= 0 then
-                exit;
-            SOPlanningProcessing.Init();
-            SOPlanningProcessing."Item No" := ItemNo;
-            SOPlanningProcessing."Location Code" := locationCode;
-            SOPlanningProcessing."Unit of Measure Code" := uom;
-            SOPlanningProcessing."Demand Quantity" := DemandQty;
-            SOPlanningProcessing."Replenishment System" := item."Replenishment System";
-            SOPlanningProcessing."Assembly Order Level" := Level;
-            SOPlanningProcessing."Process Log Entry No" := PlanningProcessingLog."Entry No.";
-            SOPlanningProcessing.Insert();
         end;
-        ActualQty := SOPlanningProcessing."Demand Quantity";
-
+        ActualQty := DemandQty;
     end;
 
     local procedure CreateAssOrder(ItemNo: Code[20]; locationCode: Code[10]; uom: Code[10]; Qty: Decimal; LogEntryNo: Integer)
@@ -174,6 +143,8 @@ report 50111 "Sales Order Planning"
         PlanningProcessingLog: Record "Planning Processing Log";
         AssemblyLineMgt: Codeunit "Assembly Line Management";
     begin
+        if not (qty > 0) then
+            exit;
         AssHeader.Init();
         AssHeader.Validate("Document Type", AssHeader."Document Type"::Order);
         AssHeader.Insert(true);

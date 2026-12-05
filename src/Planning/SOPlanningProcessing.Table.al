@@ -48,7 +48,7 @@ table 50102 "SO Planning Processing"
 
     keys
     {
-        key(Key1; "Item No", "Location Code", "Unit of Measure Code")
+        key(Key1; "Item No", "Location Code", "Unit of Measure Code", "Assembly Order Level")
         {
             Clustered = true;
         }

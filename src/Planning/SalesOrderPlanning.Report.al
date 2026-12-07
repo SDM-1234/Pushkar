@@ -82,23 +82,6 @@ report 50111 "Sales Order Planning"
         AsofDate: Date;
         ItemNoFilter, LocationFilter : Code[20];
 
-    local procedure ExplodeAssBom(ItemNo: Code[20]; locationCode: Code[10]; Qty: Decimal; Level: Integer)
-    var
-        BomComponent: Record "BOM Component";
-        DemandQty: Decimal;
-    begin
-        BomComponent.SetAutoCalcFields("Assembly BOM");
-        BomComponent.SetRange("Parent Item No.", ItemNo);
-        BomComponent.SetRange(Type, BomComponent.Type::Item);
-        if BomComponent.FindSet(false) then
-            repeat
-                DemandQty := 0;
-                FillProcessingTable(BomComponent."No.", locationCode, BomComponent."Unit of Measure Code", Qty * BomComponent."Quantity per", Level);
-                if BomComponent."Assembly BOM" then
-                    ExplodeAssBom(BomComponent."No.", locationCode, DemandQty, Level + 1);
-            until BomComponent.Next() = 0;
-    end;
-
     local procedure FillProcessingTable(ItemNo: Code[20]; locationCode: Code[10]; uom: Code[10]; Qty: Decimal; Level: Integer)
     var
     begin
@@ -123,6 +106,7 @@ report 50111 "Sales Order Planning"
         Item: Record Item;
         PlanningtempProcessingLog: Record "Planning Processing Log";
         DemandQty, Qty : Decimal;
+        AssemblyNo: List of [Code[20]];
     begin
         tempProcessingLog.Reset();
         tempProcessingLog.SetRange("Assembly Order Level", Level);
@@ -145,14 +129,15 @@ report 50111 "Sales Order Planning"
                     clear(PlanningtempProcessingLog);
                     PlanningtempProcessingLog.InitializePlanningProcessingLog(tempProcessingLog."Location Code", tempProcessingLog."Item No", item.Description, Qty, Level, 0D, WorkDate(), Item.Inventory, item."Qty. on Assembly Order",
                                 item."Qty. on Purch. Order", '', WorkDate(), '', WorkDate(), DemandQty, '', Item.Inventory, 0, item."Safety Stock Quantity");
-                    CreateAssOrder(tempProcessingLog."Item No", tempProcessingLog."Location Code", tempProcessingLog."Unit of Measure Code", DemandQty, PlanningtempProcessingLog."Entry No.", Level);
+                    CreateAssOrder(tempProcessingLog."Item No", tempProcessingLog."Location Code", tempProcessingLog."Unit of Measure Code", DemandQty, PlanningtempProcessingLog."Entry No.", AssemblyNo);
                 end;
             until tempProcessingLog.Next() = 0;
+            ProcessAssLines(AssemblyNo, Level + 1);
             ProcessProcessing(Level + 1);
         End;
     end;
 
-    local procedure CreateAssOrder(ItemNo: Code[20]; locationCode: Code[10]; uom: Code[10]; Qty: Decimal; LogEntryNo: Integer; Level: Integer)
+    local procedure CreateAssOrder(ItemNo: Code[20]; locationCode: Code[10]; uom: Code[10]; Qty: Decimal; LogEntryNo: Integer; var AssemblyNo: List of [Code[20]])
     var
         AssHeader: Record "Assembly Header";
         PlanningtempProcessingLog: Record "Planning Processing Log";
@@ -173,22 +158,25 @@ report 50111 "Sales Order Planning"
         PlanningtempProcessingLog.Get(LogEntryNo);
         PlanningtempProcessingLog."New Assembly Order No. Created" := AssHeader."No.";
         PlanningtempProcessingLog.Modify();
-        ProcessAssLines(AssHeader."No.", Level + 1);
+        AssemblyNo.Add(AssHeader."No.");
     end;
 
-    procedure processAssLines(AssOrderNo: Code[20]; Level: Integer)
+    local procedure processAssLines(AssemblyNo: List of [Code[20]]; Level: Integer)
     var
         AsmLine: Record "Assembly Line";
         Item: Record Item;
+        AssOrderNo: Code[20];
     begin
-        AsmLine.SetRange("Document No.", AssOrderNo);
-        AsmLine.SetRange(Type, AsmLine.Type::Item);
-        if AsmLine.FindSet() then
-            repeat
-                Item.Get(AsmLine."No.");
-                if Item."Replenishment System" = Item."Replenishment System"::Assembly then
-                    fillProcessingTable(AsmLine."No.", AsmLine."Location Code", AsmLine."Unit of Measure Code", AsmLine."Remaining Quantity (Base)", Level);
-            until AsmLine.Next() = 0;
+        foreach AssOrderNo in AssemblyNo do begin
+            AsmLine.SetRange("Document No.", AssOrderNo);
+            AsmLine.SetRange(Type, AsmLine.Type::Item);
+            if AsmLine.FindSet() then
+                repeat
+                    Item.Get(AsmLine."No.");
+                    if Item."Replenishment System" = Item."Replenishment System"::Assembly then
+                        fillProcessingTable(AsmLine."No.", AsmLine."Location Code", AsmLine."Unit of Measure Code", AsmLine."Remaining Quantity (Base)", Level);
+                until AsmLine.Next() = 0;
+        end;
     end;
 
     local procedure RecreateSalesOrderPlanningLines()

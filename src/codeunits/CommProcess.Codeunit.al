@@ -78,6 +78,10 @@ codeunit 50102 CommProcess
         salejsonobj.Add('PORefr', recpostsale."External Document No.");
         salejsonobj.Add('SlNo', '10');
         salejsonobj.Add('Qty', fnRemovedecimals(Format(recpostsaleline.Quantity)));
+
+        if recpostsaleline."Transaction Type" = 'JOB WORK' then
+            salejsonobj.Add('Inv_No', recpostsaleline."Item Reference No.")
+        else
         salejsonobj.Add('Inv_No', recpostsale."No.");
         salejsonobj.Add('Inv_Dt', txtdate);
         salejsonobj.Add('UnitPrice', fnRemovedecimals(Format(recpostsaleline."Unit Price")));

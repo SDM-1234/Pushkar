@@ -7,7 +7,7 @@ query 50100 "Item By Sales Outs Qty"
     {
         dataitem(SalesLine; "Sales Line")
         {
-            DataItemTableFilter = "Document Type" = filter(Order), "Outstanding Quantity" = filter('>0'), "Type" = filter(Item);
+            DataItemTableFilter = "Document Type" = filter(Order), "Outstanding Quantity" = filter('>0'), "Type" = filter(Item), "Exit Point" = filter('<>BLOCKED');
             column(Outstanding_Quantity; "Outstanding Qty. (Base)")
             {
                 Method = Sum;

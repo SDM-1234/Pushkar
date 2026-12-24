@@ -319,7 +319,7 @@ report 50105 "Work Order Report"
                             excelBuffer.AddColumn(ItemRec.Description, FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::Text);
                             excelBuffer.AddColumn(TSH.Quantity, FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::Number);
                             excelBuffer.AddColumn(TSH."Unit of Measure", FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::Text);
-                            excelBuffer.AddColumn(TSH."Transfer-from Name", FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::text);
+                            excelBuffer.AddColumn(TSH."Transfer-TO Name", FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::text);
                             excelBuffer.AddColumn(TSH."Transaction Specification", FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::text);
                             excelBuffer.AddColumn('', FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::text);
                             excelBuffer.AddColumn('', FALSE, '', FALSE, FALSE, FALSE, '', excelBuffer."Cell Type"::text);

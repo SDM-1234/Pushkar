@@ -162,7 +162,7 @@ page 50104 CustomerApplicationPosting
                     DtldCustLedEntry.SetRange(Closed, false);
                     DtldCustLedEntry.SetRange(Error, false);
 
-                    DtldCustLedEntry.SetFilter("Document Type", '%1|%2', DtldCustLedEntry."Document Type"::Payment, DtldCustLedEntry."Document Type"::" ");
+                    DtldCustLedEntry.SetFilter("Document Type", '%1|%2|%3', DtldCustLedEntry."Document Type"::Payment, DtldCustLedEntry."Document Type"::" ", DtldCustLedEntry."Document Type"::"Credit Memo");
                     //DtldCustLedEntry.Setrange("Document No.", '2526P03664');
                     TotalRecords := DtldCustLedEntry.Count();
                     if TotalRecords = 0 then

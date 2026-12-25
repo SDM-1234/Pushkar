@@ -1,5 +1,6 @@
 namespace Pushkar.Pushkar;
 
+using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Reports;
 using Microsoft.Finance.TDS.TDSBase;
 
@@ -23,7 +24,9 @@ reportextension 50101 VendorPaymentReceipt extends "Vendor - Payment Receipt"
             column(TDSSection_VLE1; TDSSection)
             {
             }
-
+            column(CompGSTRegNo; CompGSTRegNo)
+            {
+            }
         }
         modify(VendLedgEntry1)
         {
@@ -56,7 +59,16 @@ reportextension 50101 VendorPaymentReceipt extends "Vendor - Payment Receipt"
 
 
     var
+        CompInfo: Record "Company Information";
         TDSAmount: Decimal;
         TDSSection: Code[20];
+        CompGSTRegNo: Code[20];
 
+    trigger OnPreReport()
+    begin
+        CompInfo.Get();
+        CompGSTRegNo := CompInfo."GST Registration No.";
+        if CompGSTRegNo = '' then
+            CompGSTRegNo := CompInfo."VAT Registration No.";
+    end;
 }

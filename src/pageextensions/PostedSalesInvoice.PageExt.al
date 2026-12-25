@@ -4,6 +4,19 @@ using Microsoft.Sales.History;
 
 pageextension 50126 PostedSalesInvoice extends "Posted Sales Invoice"
 {
+layout
+    {
+        // Add changes to page layout here
+        addafter(Closed)
+        {
+
+            field("Transaction Type"; Rec."Transaction Type")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies the value of the Transaction Type field.', Comment = '%';
+            }
+        }
+    }
     actions
     {
         // Add changes to page actions here
@@ -45,7 +58,6 @@ pageextension 50126 PostedSalesInvoice extends "Posted Sales Invoice"
             actionref(TATAJSON_Promoted; "TATA JSON")
             {
             }
-
         }
 
     }

@@ -8,10 +8,10 @@
       <am:Version>15.7.1815.334</am:Version>
     </am:CreatedBy>
     <am:UpdatedBy>
-      <am:Name>PBIRB</am:Name>
-      <am:Version>15.7.1815.334</am:Version>
+      <am:Name>MSRB</am:Name>
+      <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2026-07-18T06:35:19.2666179Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2026-12-24T12:37:08.5278010Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -616,7 +616,7 @@ Fields!VendAddr8.Value + Chr(177) +
 "" + Chr(177) + 
 Fields!PhoneNo.Value + Chr(177) +  
 "" + Chr(177) + 
-Fields!VATRegistrationNo.Value + Chr(177) + 
+Fields!CompGSTRegNo.Value + Chr(177) + 
 "" + Chr(177) + 
 Fields!GiroNo.Value + Chr(177) + 
 "" + Chr(177) + 
@@ -4259,7 +4259,7 @@ First(Fields!PymtDiscTitle.Value)+ Chr(177)+
                 <Paragraph>
                   <TextRuns>
                     <TextRun>
-                      <Value>=Fields!CompanyInfoVATRegNoCaption.Value</Value>
+                      <Value>GST Registration No.</Value>
                       <Style>
                         <FontStyle>Normal</FontStyle>
                         <FontFamily>Segoe UI</FontFamily>
@@ -4591,7 +4591,7 @@ First(Fields!PymtDiscTitle.Value)+ Chr(177)+
                 <Paragraph>
                   <TextRuns>
                     <TextRun>
-                      <Value>=Fields!VATRegistrationNo.Value</Value>
+                      <Value>=Fields!CompGSTRegNo.Value</Value>
                       <Style>
                         <FontStyle>Normal</FontStyle>
                         <FontFamily>Segoe UI</FontFamily>
@@ -5835,6 +5835,9 @@ End Function</Code>
         </Field>
         <Field Name="TDSSection_VLE1">
           <DataField>TDSSection_VLE1</DataField>
+        </Field>
+        <Field Name="CompGSTRegNo">
+          <DataField>CompGSTRegNo</DataField>
         </Field>
       </Fields>
       <Query>

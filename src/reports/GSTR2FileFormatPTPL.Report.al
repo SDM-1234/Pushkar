@@ -156,6 +156,9 @@ report 50114 "GSTR_2 File Format-PTPL"
         GSTINUINTxt: Label 'GSTIN of Supplier';
         InvoiceNoTxt: Label 'Invoice Number';
         InvoiceDateTxt: Label 'Invoice Date';
+        VendorNumberTxt: Label 'Vendor Name';
+        DocumentDateTxt: Label 'Document Date';
+        PostingDateTxt: Label 'Posting Date';
         InvoiceValueTxt: Label 'Invoice Value';
         InvoiceTypeTxt: Label 'Invoice Type';
         InvoiceNoRegTxt: Label 'Invoice Number Of Reg Recipient';
@@ -230,8 +233,14 @@ report 50114 "GSTR_2 File Format-PTPL"
     begin
         TempExcelBuffer.NewRow();
         TempExcelBuffer.AddColumn(GSTINUINTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+        TempExcelBuffer.AddColumn(VendorNumberTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+
         TempExcelBuffer.AddColumn(InvoiceNoTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+        TempExcelBuffer.AddColumn(DocumentDateTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+
         TempExcelBuffer.AddColumn(InvoiceDateTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+        TempExcelBuffer.AddColumn(PostingDateTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+
         TempExcelBuffer.AddColumn(InvoiceValueTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
         TempExcelBuffer.AddColumn(PlaceOfSupplyTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
         TempExcelBuffer.AddColumn(ReverseChargeTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
@@ -297,17 +306,26 @@ report 50114 "GSTR_2 File Format-PTPL"
         PurchInvHeader: Record "Purch. Inv. Header";
     begin
         TempExcelBuffer.NewRow();
+        if PurchInvHeader.Get(GSTR2B2BQuery.Document_No_) then;
         TempExcelBuffer.AddColumn(GSTR2B2BQuery.Buyer_Seller_Reg__No_, false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Text);
+
+        TempExcelBuffer.AddColumn(PurchInvHeader."Buy-from Vendor Name", false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Text);
 
         if PurchInvHeader.Get(GSTR2B2BQuery.Document_No_) then
             TempExcelBuffer.AddColumn(PurchInvHeader."Vendor Invoice No.", false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Text)
         else
             TempExcelBuffer.AddColumn(GSTR2B2BQuery.Document_No_, false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Text);
 
+        TempExcelBuffer.AddColumn(PurchInvHeader."Document Date", false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Date);
+
+
         GetPostingDateImps(pDate, GSTR2B2BQuery.Document_No_);
         if pDate = 0D then
             pDate := GSTR2B2BQuery.Posting_Date;
         TempExcelBuffer.AddColumn(pDate, false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Date);
+
+        TempExcelBuffer.AddColumn(PurchInvHeader."Posting Date", false, '', false, false, false, '', TempExcelBuffer."Cell Type"::Date);
+
         TempExcelBuffer.AddColumn(GetInvoiceValue(GSTR2B2BQuery.Document_No_, "GST Document Type"::Invoice), false, '', false, false, false, '0.00', TempExcelBuffer."Cell Type"::Number);
 
         if State.Get(GSTR2B2BQuery.Buyer_Seller_State_Code) then
@@ -800,8 +818,13 @@ report 50114 "GSTR_2 File Format-PTPL"
     begin
         TempExcelBuffer.NewRow();
         TempExcelBuffer.AddColumn(SupplierNameTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+        TempExcelBuffer.AddColumn(VendorNumberTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+
         TempExcelBuffer.AddColumn(InvoiceNoTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+        TempExcelBuffer.AddColumn(DocumentDateTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+
         TempExcelBuffer.AddColumn(InvoiceDateTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
+        TempExcelBuffer.AddColumn(PostingDateTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
         TempExcelBuffer.AddColumn(InvoiceValueTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
         TempExcelBuffer.AddColumn(PlaceOfSupplyTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);
         TempExcelBuffer.AddColumn(SupplyTypeTxt, false, '', true, false, false, '', TempExcelBuffer."Cell Type"::Text);

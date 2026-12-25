@@ -126,7 +126,7 @@ report 50100 "Tax Invoice Report"
                 column(UOM; "Sales Invoice Line"."Unit of Measure Code") { }
                 column(Commodity; Commodity) { }
                 column(ItemName; "Sales Invoice Line".Description + "Sales Invoice Line"."Description 2") { }
-                column(No_; "No.") { }
+                column(No_; ItemNoToPrint) { }
                 column(UnitPrice; "Sales Invoice Line"."Unit Price") { }
                 column(LineAmount; "Sales Invoice Line"."Line Amount") { }
                 column(Location_Code; "Location Code") { }
@@ -159,6 +159,10 @@ report 50100 "Tax Invoice Report"
 
                 trigger OnAfterGetRecord() // sales invoice line
                 begin
+
+                    ItemNoToPrint := "No.";
+                    if "Transaction Type" = 'Job Work' then
+                        ItemNoToPrint := "Item Reference No.";
 
                     SrNo += 1;
                     Clear(IGSTAmt);
@@ -439,8 +443,12 @@ report 50100 "Tax Invoice Report"
         VarText2 := COPYSTR(FORMAT("Sales Invoice Header"."Posting Date"), 4, 2);
         VarText3 := COPYSTR(FORMAT("Sales Invoice Header"."Posting Date"), 7, 2);
 
-        if SalesInvoiceLine.Type = SalesInvoiceLine.Type::Item then
-            VarText4 := FORMAT("Sales Invoice Line"."No.")
+        if SalesInvoiceLine.Type = SalesInvoiceLine.Type::Item then begin
+            if SalesInvoiceLine."Transaction Type" = 'Job Work' then
+                VarText4 := FORMAT(SalesInvoiceLine."Item Reference No.")
+            else
+                VarText4 := FORMAT(SalesInvoiceLine."No.");
+        end
         else if SalesInvoiceLine.Type = SalesInvoiceLine.Type::"Charge (Item)" then
             VarText4 := FORMAT("Sales Invoice Line".Description);
 
@@ -496,6 +504,7 @@ report 50100 "Tax Invoice Report"
         SGSTPer: Decimal;
         TCSAmount: Decimal;
         TextTotalAmount: Decimal;
+        ItemNoToPrint: Code[50];
         AmountToText: array[2] of Text[80];
         BillToAdd1: Text[100];
         BillToAdd2: Text[100];

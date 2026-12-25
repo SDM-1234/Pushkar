@@ -93,6 +93,16 @@ procedure SetSkipModifyEvent(pSkipModify: Boolean)
         exit(BulkEInvoice);
     end;
 
+    procedure SetIsJobWorkEInvoice(IsJobWork: Boolean)
+    begin
+        IsJobWorkEInvoice := IsJobWork;
+    end;
+
+    procedure GetIsJobWorkEInvoice(): Boolean
+    begin
+        exit(IsJobWorkEInvoice);
+    end;
+
 
     procedure AddEinvoiceJsonArray(JObject: JsonObject)
     begin
@@ -114,6 +124,7 @@ procedure SetSkipModifyEvent(pSkipModify: Boolean)
         JsonArrayData: JsonArray;
         AllowCreate: Boolean;
         BulkEInvoice: Boolean;
+        IsJobWorkEInvoice: Boolean;
         IsHandled: Boolean;
         SkipModify: Boolean;
 }

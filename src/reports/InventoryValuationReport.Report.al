@@ -1,5 +1,7 @@
 namespace Pushkar.Pushkar;
 
+using Microsoft.Finance.Dimension;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Reports;
@@ -229,6 +231,7 @@ report 50101 InventoryValuationReport
                         ItemLedgerEntryOpening.SetFilter("Global Dimension 1 Code", Item."Global Dimension 1 Filter");
                     if Item."Global Dimension 2 Filter" <> '' then
                         ItemLedgerEntryOpening.SetFilter("Global Dimension 2 Code", Item."Global Dimension 2 Filter");
+                    ApplyShortcutDimension6Filter(ItemLedgerEntryOpening);
                     ItemLedgerEntryOpening.SetRange("Item No.", Item."No.");
                     ItemLedgerEntryOpening.SetFilter("Posting Date", '<%1', StartDate);
                     ItemLedgerEntryOpening.SetRange("Entry Type", "ItemLedgerEntryOpening"."Entry Type"::Purchase);
@@ -260,6 +263,7 @@ report 50101 InventoryValuationReport
                         ItemLedgerEntry.SetFilter("Global Dimension 1 Code", Item."Global Dimension 1 Filter");
                     if Item."Global Dimension 2 Filter" <> '' then
                         ItemLedgerEntry.SetFilter("Global Dimension 2 Code", Item."Global Dimension 2 Filter");
+                    ApplyShortcutDimension6Filter(ItemLedgerEntry);
                     ItemLedgerEntry.SetRange("Item No.", Item."No.");
                     ItemLedgerEntry.SetRange("Posting Date", StartDate, EndDate);
                     ItemLedgerEntry.SetRange("Entry Type", "ItemLedgerEntry"."Entry Type"::Purchase);
@@ -291,6 +295,7 @@ report 50101 InventoryValuationReport
                         ItemLedgerEntryClosing.SetFilter("Global Dimension 1 Code", Item."Global Dimension 1 Filter");
                     if Item."Global Dimension 2 Filter" <> '' then
                         ItemLedgerEntryClosing.SetFilter("Global Dimension 2 Code", Item."Global Dimension 2 Filter");
+                    ApplyShortcutDimension6Filter(ItemLedgerEntryClosing);
                     ItemLedgerEntryClosing.SetRange("Item No.", Item."No.");
                     ItemLedgerEntryClosing.SetRange("Posting Date", 0D, EndDate);
                     ItemLedgerEntryClosing.SetRange("Entry Type", "ItemLedgerEntryClosing"."Entry Type"::Purchase);
@@ -359,6 +364,35 @@ report 50101 InventoryValuationReport
                         Caption = 'Include Expected Cost';
                         ToolTip = 'Specifies if you want the report to also show entries that only have expected costs.';
                     }
+                    field(ShortcutDimension6Filter; ShortcutDimension6Filter)
+                    {
+                        ApplicationArea = Basic, Suite;
+                        Caption = 'Shortcut Dimension 6 Code';
+                        ToolTip = 'Specifies a filter to apply to Shortcut Dimension 6 Code on item ledger and value entries. Use the lookup to select a valid dimension value.';
+
+                        trigger OnLookup(var Text: Text): Boolean
+                        var
+                            DimensionValue: Record "Dimension Value";
+                            GeneralLedgerSetup: Record "General Ledger Setup";
+                            DimensionValues: Page "Dimension Values";
+                            ShortcutDimension6NotConfiguredErr: Label 'Shortcut Dimension 6 is not configured in General Ledger Setup.';
+                        begin
+                            GeneralLedgerSetup.Get();
+                            if GeneralLedgerSetup."Shortcut Dimension 6 Code" = '' then
+                                Error(ShortcutDimension6NotConfiguredErr);
+
+                            DimensionValue.SetRange("Dimension Code", GeneralLedgerSetup."Shortcut Dimension 6 Code");
+                            DimensionValue.SetRange("Dimension Value Type", DimensionValue."Dimension Value Type"::Standard);
+                            DimensionValues.SetTableView(DimensionValue);
+                            DimensionValues.LookupMode(true);
+                            if DimensionValues.RunModal() = Action::LookupOK then begin
+                                DimensionValues.GetRecord(DimensionValue);
+                                ShortcutDimension6Filter := DimensionValue.Code;
+                                Text := DimensionValue.Code;
+                                exit(true);
+                            end;
+                        end;
+                    }
                 }
             }
         }
@@ -391,6 +425,8 @@ report 50101 InventoryValuationReport
             StartDateText := Format(StartDate - 1);
 
         ItemFilter := Item.GetFilters();
+        if ShortcutDimension6Filter <> '' then
+            ItemFilter += StrSubstNo(' Shortcut Dimension 6 Code: %1', ShortcutDimension6Filter);
     end;
 
     var
@@ -404,6 +440,7 @@ report 50101 InventoryValuationReport
         ShowExpected: Boolean;
         EndDate: Date;
         StartDate: Date;
+        ShortcutDimension6Filter: Text[250];
         ConvertDecreaseInvoicedQty: Decimal;
         ConvertEndingInvoicedQty: Decimal;
         ConvertIncreaseInvoicedQty: Decimal;
@@ -499,6 +536,8 @@ report 50101 InventoryValuationReport
         ValueEntry.SetFilter("Location Code", Item.GetFilter("Location Filter"));
         ValueEntry.SetFilter("Global Dimension 1 Code", Item.GetFilter("Global Dimension 1 Filter"));
         ValueEntry.SetFilter("Global Dimension 2 Code", Item.GetFilter("Global Dimension 2 Filter"));
+        if ShortcutDimension6Filter <> '' then
+            ValueEntry.SetFilter("Shortcut Dimension 6 Code", ShortcutDimension6Filter);
         OnItemOnAfterGetRecordOnAfterValueEntrySetInitialFilters(ValueEntry, Item);
 
         ValueEntry.SetRange("Posting Date", 0D, EndDate);
@@ -599,9 +638,16 @@ report 50101 InventoryValuationReport
         ItemLedgEntry.SetFilter("Location Code", Item.GetFilter("Location Filter"));
         ItemLedgEntry.SetFilter("Global Dimension 1 Code", Item.GetFilter("Global Dimension 1 Filter"));
         ItemLedgEntry.SetFilter("Global Dimension 2 Code", Item.GetFilter("Global Dimension 2 Filter"));
+        ApplyShortcutDimension6Filter(ItemLedgEntry);
         ItemLedgEntry.SetRange("Entry No.", ItemApplnEntry."Outbound Item Entry No.");
         OnGetOutboundItemEntryOnAfterSetItemLedgEntryFilters(ItemLedgEntry, Item);
         exit(ItemLedgEntry.IsEmpty());
+    end;
+
+    local procedure ApplyShortcutDimension6Filter(var ItemLedgEntry: Record "Item Ledger Entry")
+    begin
+        if ShortcutDimension6Filter <> '' then
+            ItemLedgEntry.SetFilter("Shortcut Dimension 6 Code", ShortcutDimension6Filter);
     end;
 
     procedure SetStartDate(DateValue: Date)

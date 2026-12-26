@@ -160,9 +160,11 @@ report 50100 "Tax Invoice Report"
                 trigger OnAfterGetRecord() // sales invoice line
                 begin
 
-                    ItemNoToPrint := "No.";
-                    if "Transaction Type" = 'Job Work' then
-                        ItemNoToPrint := "Item Reference No.";
+                    if "Transaction Type" = 'JOB WORK' then
+                        ItemNoToPrint := "Item Reference No."
+                    else
+                        ItemNoToPrint := "No.";
+
 
                     SrNo += 1;
                     Clear(IGSTAmt);
@@ -444,7 +446,7 @@ report 50100 "Tax Invoice Report"
         VarText3 := COPYSTR(FORMAT("Sales Invoice Header"."Posting Date"), 7, 2);
 
         if SalesInvoiceLine.Type = SalesInvoiceLine.Type::Item then begin
-            if SalesInvoiceLine."Transaction Type" = 'Job Work' then
+            if SalesInvoiceLine."Transaction Type" = 'JOB WORK' then
                 VarText4 := FORMAT(SalesInvoiceLine."Item Reference No.")
             else
                 VarText4 := FORMAT(SalesInvoiceLine."No.");
